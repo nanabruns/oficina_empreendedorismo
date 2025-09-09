@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oficina de Empreendedorismo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: A aplicação foi estruturada como uma "Jornada Empreendedora" em três estações principais, além de uma introdução e um cronograma. Essa abordagem foi escolhida para transformar um plano de aula linear em uma experiência mais narrativa e envolvente para adolescentes. A navegação permite acesso rápido a cada "estação", que agrupa conceitos e atividades de forma lógica: 1) A Faísca da Inovação (conceitos), 2) Do Sonho à Oportunidade (criatividade), e 3) Mão na Massa (ferramentas práticas). O fluxo guia o aluno desde a inspiração teórica até a aplicação prática, culminando em ferramentas que podem ser usadas em tempo real na oficina. -->
+    <!-- Visualization & Content Choices: 
+        1. Radar da Inovação: (Info: Dimensões da inovação) -> (Goal: Organizar/Informar) -> (Viz: Radar Chart - Chart.js) -> (Interaction: Clicar nos eixos do radar para exibir descrições detalhadas) -> (Justification: Transforma um diagrama estático e complexo em uma ferramenta de exploração interativa, aumentando o engajamento e a compreensão.)
+        2. Processos e Tipos de Inovação: (Info: Definições e classificações) -> (Goal: Informar/Comparar) -> (Viz: Cartões interativos - HTML/CSS) -> (Interaction: Clique para revelar o conteúdo de cada cartão) -> (Justification: Organiza a informação teórica em blocos concisos e fáceis de digerir, permitindo que os alunos explorem no seu próprio ritmo.)
+        3. Funil de Ideias: (Info: Etapas para filtrar ideias) -> (Goal: Organizar/Mostrar Processo) -> (Viz: Diagrama de funil com HTML/CSS) -> (Interaction: Clicar em cada etapa do funil para ver a descrição correspondente) -> (Justification: Oferece uma representação visual clara de um processo abstrato, reforçando o aprendizado.)
+        4. Mapa de Empatia: (Info: Ferramenta de design thinking) -> (Goal: Aplicar/Organizar) -> (Viz: Layout em quadrantes com HTML Grid e campos de texto) -> (Interaction: Os alunos podem preencher diretamente os campos de cada quadrante) -> (Justification: É a principal atividade prática. Integrá-la como um formulário interativo na aplicação permite o uso direto durante a oficina, tornando a ferramenta tangível e útil.)
+        -> (Library/Method: Chart.js para o gráfico, o restante com HTML/CSS e Vanilla JS.)
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdfaf6;
+            color: #4a4a4a;
+        }
+        .station-card {
+            background-color: #fff;
+            border: 1px solid #eee;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .station-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .nav-link {
+            transition: color 0.3s ease;
+            position: relative;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #e58a57;
+            transition: width 0.3s ease;
+        }
+        .nav-link:hover::after, .nav-link.active::after {
+            width: 100%;
+        }
+        .funnel-stage {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            clip-path: polygon(0 0, 100% 0, 90% 100%, 10% 100%);
+            color: white;
+        }
+        .empathy-quadrant textarea {
+            background-color: #fdfaf6;
+            border: 1px dashed #e58a57;
+        }
+        .empathy-quadrant textarea:focus {
+            outline: none;
+            border-style: solid;
+            background-color: #fff;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="text-xl font-bold text-[#d46a38]">Jornada Empreendedora</div>
+            <div class="hidden md:flex space-x-8">
+                <a href="#estacao1" class="nav-link text-gray-600 hover:text-[#d46a38]">Inovação</a>
+                <a href="#estacao2" class="nav-link text-gray-600 hover:text-[#d46a38]">Oportunidade</a>
+                <a href="#estacao3" class="nav-link text-gray-600 hover:text-[#d46a38]">Ferramentas</a>
+                <a href="#cronograma" class="nav-link text-gray-600 hover:text-[#d46a38]">Cronograma</a>
+            </div>
+             <button id="mobile-menu-button" class="md:hidden p-2 rounded-md">
+                <span class="block w-6 h-0.5 bg-gray-600 mb-1"></span>
+                <span class="block w-6 h-0.5 bg-gray-600 mb-1"></span>
+                <span class="block w-6 h-0.5 bg-gray-600"></span>
+            </button>
+        </nav>
+        <div id="mobile-menu" class="hidden md:hidden px-6 pt-2 pb-4 space-y-2">
+            <a href="#estacao1" class="block nav-link text-gray-600 hover:text-[#d46a38]">Inovação</a>
+            <a href="#estacao2" class="block nav-link text-gray-600 hover:text-[#d46a38]">Oportunidade</a>
+            <a href="#estacao3" class="block nav-link text-gray-600 hover:text-[#d46a38]">Ferramentas</a>
+            <a href="#cronograma" class="block nav-link text-gray-600 hover:text-[#d46a38]">Cronograma</a>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-6 py-12">
+        <section id="intro" class="text-center mb-16">
+            <h1 class="text-4xl md:text-5xl font-bold text-[#d46a38] mb-4">Oficina de Empreendedorismo</h1>
+            <p class="text-lg text-gray-600 max-w-3xl mx-auto">Bem-vindo(a) à sua jornada! Esta oficina de 5 horas foi desenhada para despertar seu potencial criativo e te dar as ferramentas para transformar ideias em realidade. Vamos explorar, criar e inovar juntos!</p>
+        </section>
+
+        <div id="estacao1" class="pt-16">
+            <div class="text-center mb-12">
+                <span class="text-sm font-semibold text-gray-500 uppercase">Estação 1</span>
+                <h2 class="text-3xl font-bold text-gray-800 mt-2">A Faísca da Inovação</h2>
+                <p class="mt-4 text-gray-600 max-w-2xl mx-auto">Tudo começa com uma ideia que muda algo. Nesta estação, vamos entender o que é inovação, por que ela é tão importante e como podemos identificá-la no mundo ao nosso redor.</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="station-card rounded-lg p-6 cursor-pointer" onclick="toggleContent('content-what-is')">
+                    <h3 class="text-xl font-bold text-[#d46a38] mb-2">O que é Inovação?</h3>
+                    <p class="text-gray-600 mb-4">Clique para descobrir a diferença entre invenção e inovação.</p>
+                    <div id="content-what-is" class="hidden text-gray-700">
+                        Inovação não é apenas ter uma ideia genial (isso é invenção). Inovação é transformar essa ideia em algo que gera valor real para as pessoas, seja um produto, um serviço ou um processo. É a ideia colocada em prática e que traz um resultado positivo!
+                    </div>
+                </div>
+
+                <div class="station-card rounded-lg p-6 cursor-pointer" onclick="toggleContent('content-types')">
+                    <h3 class="text-xl font-bold text-[#d46a38] mb-2">Tipos de Inovação</h3>
+                    <p class="text-gray-600 mb-4">Veja as diferentes formas que a inovação pode tomar.</p>
+                    <div id="content-types" class="hidden text-gray-700">
+                        <ul class="list-disc list-inside space-y-2">
+                            <li><strong>De Produto:</strong> Lançar um produto novo ou com melhorias significativas (ex: o primeiro iPhone).</li>
+                            <li><strong>De Serviço:</strong> Criar uma nova forma de oferecer um serviço (ex: Netflix vs. locadoras).</li>
+                            <li><strong>De Processo:</strong> Melhorar a forma como algo é feito, tornando mais rápido ou barato (ex: linha de montagem).</li>
+                            <li><strong>De Modelo de Negócio:</strong> Mudar a forma como a empresa ganha dinheiro (ex: Spotify com assinaturas vs. venda de CDs).</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="station-card rounded-lg p-6 cursor-pointer" onclick="toggleContent('content-advantages')">
+                    <h3 class="text-xl font-bold text-[#d46a38] mb-2">Vantagens Competitivas</h3>
+                    <p class="text-gray-600 mb-4">Por que inovar é um superpoder para qualquer negócio?</p>
+                    <div id="content-advantages" class="hidden text-gray-700">
+                        Inovar permite que uma empresa se destaque da concorrência, crie produtos que os clientes amam, reduza custos e se adapte às mudanças do mundo. É o que mantém um negócio relevante e crescendo.
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-16 bg-white p-8 rounded-lg shadow-md">
+                <h3 class="text-2xl font-bold text-center text-gray-800 mb-2">Radar da Inovação</h3>
+                <p class="text-center text-gray-600 mb-8">A inovação pode acontecer em muitas áreas de uma empresa. O Radar nos ajuda a ver onde podemos inovar. Clique nos eixos do gráfico para explorar cada dimensão.</p>
+                <div class="flex flex-col md:flex-row items-center gap-8">
+                    <div class="w-full md:w-1/2 chart-container">
+                        <canvas id="innovationRadar"></canvas>
+                    </div>
+                    <div id="radar-description" class="w-full md:w-1/2 p-6 bg-[#fdfaf6] rounded-lg min-h-[200px]">
+                        <h4 class="text-lg font-bold text-[#d46a38]">Explore o Radar</h4>
+                        <p class="text-gray-700 mt-2">Clique em um dos 12 eixos do gráfico (como "Oferta", "Plataforma", etc.) para ver uma explicação sobre essa dimensão da inovação aqui.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="estacao2" class="pt-24">
+            <div class="text-center mb-12">
+                <span class="text-sm font-semibold text-gray-500 uppercase">Estação 2</span>
+                <h2 class="text-3xl font-bold text-gray-800 mt-2">Do Sonho à Oportunidade</h2>
+                <p class="mt-4 text-gray-600 max-w-2xl mx-auto">Grandes negócios nascem da intersecção entre nossas paixões e os problemas do mundo. Aqui, vamos aprender a olhar para dentro de nós e para fora, para encontrar oportunidades reais.</p>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-8">
+                 <div class="station-card rounded-lg p-6">
+                    <h3 class="text-xl font-bold text-[#d46a38] mb-2">Ideia vs. Oportunidade</h3>
+                    <p class="text-gray-600 mb-4">Ter uma ideia é fácil, mas será que ela é uma boa oportunidade de negócio? Vamos ver a diferença.</p>
+                    <div class="mt-4 space-y-3">
+                        <p><strong>💡 Ideia:</strong> É uma faísca, um pensamento. Pode ser vaga e não ter um plano claro. Ex: "Um app de delivery para animais de estimação."</p>
+                        <p><strong>🚀 Oportunidade:</strong> É uma ideia validada. Ela resolve um problema real para um público específico, no momento certo, e tem potencial para gerar valor (e dinheiro). Ex: "Um serviço de entrega rápida de ração para donos de pets ocupados em grandes cidades, que pagariam por essa conveniência."</p>
+                    </div>
+                </div>
+                <div class="station-card rounded-lg p-6">
+                    <h3 class="text-xl font-bold text-[#d46a38] mb-2">Descobrindo a Si Mesmo</h3>
+                    <p class="text-gray-600 mb-4">As melhores oportunidades muitas vezes estão ligadas ao que você ama e sabe fazer. Responda a estas perguntas para si mesmo:</p>
+                     <ul class="list-disc list-inside space-y-2 text-gray-700 mt-4">
+                        <li>Quais são seus 3 maiores hobbies ou paixões?</li>
+                        <li>Sobre qual assunto você poderia falar por horas?</li>
+                        <li>Que tipo de problema você adora resolver?</li>
+                        <li>Se você pudesse mudar algo no seu bairro ou escola, o que seria?</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="mt-8 bg-white p-8 rounded-lg shadow-md text-center">
+                 <h3 class="text-2xl font-bold text-gray-800 mb-2">Gerador de Oportunidades</h3>
+                 <p class="text-gray-600 mb-6">Vamos estimular a criatividade! Combine suas paixões com problemas reais para gerar ideias de negócio.</p>
+                 <div class="flex flex-col md:flex-row justify-center items-center gap-4 text-center">
+                    <div class="bg-[#fdfaf6] p-4 rounded-lg w-full md:w-1/4">
+                        <p class="font-semibold text-gray-500 text-sm">SUA PAIXÃO</p>
+                        <p id="passion-text" class="text-lg font-bold text-[#d46a38] h-12 flex items-center justify-center">Games</p>
+                    </div>
+                    <span class="text-2xl font-bold text-gray-400">+</span>
+                     <div class="bg-[#fdfaf6] p-4 rounded-lg w-full md:w-1/4">
+                        <p class="font-semibold text-gray-500 text-sm">UM PROBLEMA</p>
+                        <p id="problem-text" class="text-lg font-bold text-[#d46a38] h-12 flex items-center justify-center">Dificuldade de aprender matemática</p>
+                    </div>
+                     <span class="text-2xl font-bold text-gray-400">=</span>
+                     <div class="bg-white border-2 border-dashed border-[#e58a57] p-4 rounded-lg w-full md:w-2/5">
+                        <p class="font-semibold text-gray-500 text-sm">POSSÍVEL OPORTUNIDADE</E>
+                        <p id="opportunity-text" class="text-lg font-bold text-gray-700 h-12 flex items-center justify-center">Um jogo que ensina matemática de forma divertida.</p>
+                    </div>
+                 </div>
+                 <button id="generator-button" class="mt-8 bg-[#e58a57] text-white font-bold py-2 px-6 rounded-lg hover:bg-[#d46a38] transition-colors">Gerar Nova Ideia</button>
+            </div>
+        </div>
+
+        <div id="estacao3" class="pt-24">
+            <div class="text-center mb-12">
+                <span class="text-sm font-semibold text-gray-500 uppercase">Estação 3</span>
+                <h2 class="text-3xl font-bold text-gray-800 mt-2">Mão na Massa: Ferramentas do Empreendedor</h2>
+                <p class="mt-4 text-gray-600 max-w-2xl mx-auto">Agora que entendemos a inovação e como encontrar oportunidades, é hora de aprender a usar ferramentas práticas para organizar nossas ideias e entender nossos futuros clientes.</p>
+            </div>
+            
+            <div class="bg-white p-8 rounded-lg shadow-md mb-12">
+                <h3 class="text-2xl font-bold text-center text-gray-800 mb-2">Funil de Ideias</h3>
+                <p class="text-center text-gray-600 mb-8">Nem toda ideia é boa. O funil ajuda a selecionar as mais promissoras. Clique em cada etapa para saber mais.</p>
+                <div class="flex flex-col items-center">
+                    <div id="funnel-1" class="funnel-stage w-full md:w-2/3 p-4 text-center bg-[#d46a38]" onclick="showFunnelText(1)">1. Geração de Muitas Ideias</div>
+                    <div id="funnel-2" class="funnel-stage w-full md:w-1/2 p-4 text-center bg-[#e58a57]" onclick="showFunnelText(2)">2. Seleção e Filtro Inicial</div>
+                    <div id="funnel-3" class="funnel-stage w-full md:w-1/3 p-4 text-center bg-[#f5b392]" onclick="showFunnelText(3)">3. Validação e Teste</div>
+                </div>
+                <div id="funnel-text" class="mt-6 p-6 bg-[#fdfaf6] rounded-lg min-h-[100px] text-center">
+                    <p class="text-gray-700">Clique em uma das etapas do funil para ver a descrição aqui.</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-8 rounded-lg shadow-md">
+                <h3 class="text-2xl font-bold text-center text-gray-800 mb-2">Mapa de Empatia</h3>
+                <p class="text-center text-gray-600 mb-8">Para criar algo que as pessoas amem, precisamos nos colocar no lugar delas. O Mapa de Empatia é perfeito para isso. Vamos preenchê-lo para um cliente imaginário!</p>
+                <div class="w-full max-w-4xl mx-auto p-6 bg-gray-50 rounded-lg">
+                    <div class="text-center mb-6">
+                        <label for="persona" class="font-bold text-gray-700">Persona (Cliente):</label>
+                        <input type="text" id="persona" placeholder="Ex: Ana, estudante de 16 anos" class="mt-1 w-full max-w-sm mx-auto p-2 border rounded-md">
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="empathy-quadrant p-4 bg-white rounded-lg border border-gray-200">
+                            <h4 class="font-bold text-lg text-center mb-2">🤔 O que PENSA e SENTE?</h4>
+                            <textarea class="w-full h-32 p-2 text-sm rounded-md" placeholder="Quais são seus sonhos, medos e preocupações? O que realmente importa para essa pessoa?"></textarea>
+                        </div>
+                        <div class="empathy-quadrant p-4 bg-white rounded-lg border border-gray-200">
+                            <h4 class="font-bold text-lg text-center mb-2">👀 O que VÊ?</h4>
+                            <textarea class="w-full h-32 p-2 text-sm rounded-md" placeholder="Como é o ambiente dela? O que ela vê nas redes sociais? Quem são seus amigos?"></textarea>
+                        </div>
+                        <div class="empathy-quadrant p-4 bg-white rounded-lg border border-gray-200">
+                            <h4 class="font-bold text-lg text-center mb-2">🗣️ O que FALA e FAZ?</h4>
+                            <textarea class="w-full h-32 p-2 text-sm rounded-md" placeholder="Como ela se comporta em público? Quais frases ela costuma usar?"></textarea>
+                        </div>
+                         <div class="empathy-quadrant p-4 bg-white rounded-lg border border-gray-200">
+                            <h4 class="font-bold text-lg text-center mb-2">👂 O que OUVE?</h4>
+                            <textarea class="w-full h-32 p-2 text-sm rounded-md" placeholder="O que seus amigos, família e influenciadores dizem?"></textarea>
+                        </div>
+                        <div class="empathy-quadrant p-4 bg-white rounded-lg border border-gray-200 md:col-span-2">
+                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <h4 class="font-bold text-lg text-center mb-2">😫 Dores</h4>
+                                    <textarea class="w-full h-24 p-2 text-sm rounded-md" placeholder="Quais são suas frustrações e obstáculos?"></textarea>
+                                </div>
+                                <div>
+                                     <h4 class="font-bold text-lg text-center mb-2">🏆 Ganhos</h4>
+                                    <textarea class="w-full h-24 p-2 text-sm rounded-md" placeholder="O que ela deseja alcançar? O que é sucesso para ela?"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="cronograma" class="pt-24">
+            <div class="text-center mb-12">
+                <span class="text-sm font-semibold text-gray-500 uppercase">Estrutura da Oficina</span>
+                <h2 class="text-3xl font-bold text-gray-800 mt-2">Nosso Cronograma de 5 Horas</h2>
+                <p class="mt-4 text-gray-600 max-w-2xl mx-auto">Para aproveitarmos ao máximo nosso tempo, organizamos a oficina com uma mistura de teoria, atividades práticas e pausas para recarregar as energias.</p>
+            </div>
+
+            <div class="max-w-3xl mx-auto">
+                <div class="relative border-l-2 border-dashed border-[#e58a57] ml-4 md:ml-0">
+                    <div class="mb-8 pl-8 md:flex md:justify-between md:items-center relative">
+                        <div class="md:w-1/2 md:pr-8">
+                            <h3 class="text-xl font-bold text-[#d46a38]">Boas-vindas e Aquecimento (30 min)</h3>
+                            <p class="text-gray-600 mt-1">Apresentação da oficina, quebra-gelo e introdução ao universo do empreendedorismo.</p>
+                        </div>
+                        <div class="hidden md:block absolute left-[-8.5px] top-1/2 -translate-y-1/2 w-4 h-4 bg-[#e58a57] rounded-full"></div>
+                        <div class="hidden md:block md:w-1/2 md:pl-8"></div>
+                    </div>
+                    <div class="mb-8 pl-8 md:flex md:flex-row-reverse md:justify-between md:items-center relative">
+                        <div class="md:w-1/2 md:pl-8">
+                            <h3 class="text-xl font-bold text-[#d46a38]">Estação 1: A Faísca da Inovação (60 min)</h3>
+                            <p class="text-gray-600 mt-1">Exploração teórica sobre inovação, tipos e vantagens. Atividade interativa com o Radar da Inovação.</p>
+                        </div>
+                        <div class="hidden md:block absolute left-[-8.5px] top-1/2 -translate-y-1/2 w-4 h-4 bg-[#e58a57] rounded-full"></div>
+                        <div class="hidden md:block md:w-1/2 md:pr-8"></div>
+                    </div>
+                     <div class="mb-8 pl-8 md:flex md:justify-between md:items-center relative">
+                        <div class="md:w-1/2 md:pr-8">
+                            <h3 class="text-xl font-bold text-[#d46a38]">Estação 2: Do Sonho à Oportunidade (75 min)</h3>
+                            <p class="text-gray-600 mt-1">Discussão sobre autoconhecimento, ideias vs. oportunidades e atividade prática com o Gerador de Oportunidades.</p>
+                        </div>
+                        <div class="hidden md:block absolute left-[-8.5px] top-1/2 -translate-y-1/2 w-4 h-4 bg-[#e58a57] rounded-full"></div>
+                         <div class="hidden md:block md:w-1/2 md:pl-8"></div>
+                    </div>
+                     <div class="mb-8 pl-8 md:flex md:flex-row-reverse md:justify-between md:items-center relative">
+                        <div class="md:w-1/2 md:pl-8">
+                            <h3 class="text-xl font-bold text-[#d46a38]">Intervalo (15 min)</h3>
+                            <p class="text-gray-600 mt-1">Uma pausa para um lanche, esticar as pernas e conversar.</p>
+                        </div>
+                        <div class="hidden md:block absolute left-[-8.5px] top-1/2 -translate-y-1/2 w-4 h-4 bg-[#e58a57] rounded-full"></div>
+                        <div class="hidden md:block md:w-1/2 md:pr-8"></div>
+                    </div>
+                     <div class="mb-8 pl-8 md:flex md:justify-between md:items-center relative">
+                        <div class="md:w-1/2 md:pr-8">
+                            <h3 class="text-xl font-bold text-[#d46a38]">Estação 3: Mão na Massa (90 min)</h3>
+                            <p class="text-gray-600 mt-1">Introdução ao Funil de Ideias e atividade principal de preenchimento do Mapa de Empatia em grupos.</p>
+                        </div>
+                        <div class="hidden md:block absolute left-[-8.5px] top-1/2 -translate-y-1/2 w-4 h-4 bg-[#e58a57] rounded-full"></div>
+                        <div class="hidden md:block md:w-1/2 md:pl-8"></div>
+                    </div>
+                     <div class="mb-8 pl-8 md:flex md:flex-row-reverse md:justify-between md:items-center relative">
+                        <div class="md:w-1/2 md:pl-8">
+                            <h3 class="text-xl font-bold text-[#d46a38]">Encerramento e Próximos Passos (30 min)</h3>
+                            <p class="text-gray-600 mt-1">Apresentação rápida dos mapas de empatia, resumo dos aprendizados e inspiração para continuar a jornada.</p>
+                        </div>
+                        <div class="hidden md:block absolute left-[-8.5px] top-1/2 -translate-y-1/2 w-4 h-4 bg-[#e58a57] rounded-full"></div>
+                        <div class="hidden md:block md:w-1/2 md:pr-8"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+    
+    <footer class="bg-white border-t mt-16">
+        <div class="container mx-auto px-6 py-4 text-center text-gray-500">
+            <p>&copy; 2025 Oficina de Empreendedorismo. Feito para inspirar jovens inovadores.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+            
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('main > div[id^="estacao"], main > div[id^="cronograma"]');
+
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px',
+                threshold: 0.4
+            };
+
+            const observer = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const id = entry.target.getAttribute('id');
+                        navLinks.forEach(link => {
+                            link.classList.remove('active');
+                            if (link.getAttribute('href') === `#${id}`) {
+                                link.classList.add('active');
+                            }
+                        });
+                    }
+                });
+            }, observerOptions);
+
+            sections.forEach(section => {
+                observer.observe(section);
+            });
+            
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    if (mobileMenu.classList.contains('hidden') === false) {
+                        mobileMenu.classList.add('hidden');
+                    }
+                });
+            });
+
+            const radarData = {
+                labels: [
+                    'Oferta', 'Plataforma', 'Marca', 'Clientes', 
+                    'Processos', 'Organização', 'Cadeia de Suprimentos', 'Presença', 
+                    'Networking', 'Modelo de Receita', 'Experiência do Cliente', 'Captura de Valor'
+                ],
+                datasets: [{
+                    label: 'Potencial de Inovação',
+                    data: [8, 7, 9, 6, 8, 7, 6, 9, 8, 7, 10, 8],
+                    fill: true,
+                    backgroundColor: 'rgba(229, 138, 87, 0.2)',
+                    borderColor: 'rgb(212, 106, 56)',
+                    pointBackgroundColor: 'rgb(212, 106, 56)',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: 'rgb(212, 106, 56)'
+                }]
+            };
+
+            const radarDescriptions = {
+                'Oferta': { title: 'Oferta', text: 'Inovar nos produtos e serviços que você vende. Criar algo totalmente novo ou melhorar significativamente o que já existe.'},
+                'Plataforma': { title: 'Plataforma', text: 'Criar uma base (plataforma) que pode ser usada para construir vários produtos ou serviços. Pense no motor de um carro, que pode ser usado em diferentes modelos.' },
+                'Marca': { title: 'Marca', text: 'Inovar na forma como sua marca é percebida pelo público. É sobre contar uma história que conecta as pessoas ao seu propósito.' },
+                'Clientes': { title: 'Clientes', text: 'Encontrar novas maneiras de se relacionar e atender às necessidades dos seus clientes, criando uma comunidade fiel.' },
+                'Processos': { title: 'Processos', text: 'Melhorar a forma como o trabalho é feito dentro da empresa para ser mais eficiente, rápido e com mais qualidade.' },
+                'Organização': { title: 'Organização', text: 'Mudar a estrutura da empresa, como as equipes trabalham juntas e como o talento é gerenciado para incentivar a criatividade.' },
+                'Cadeia de Suprimentos': { title: 'Cadeia de Suprimentos', text: 'Inovar na forma como você obtém matérias-primas e entrega seus produtos aos clientes, tornando o processo mais rápido e sustentável.' },
+                'Presença': { title: 'Presença', text: 'Criar novos canais para que os clientes encontrem e comprem seus produtos, seja em lojas físicas, online, ou em outros lugares inesperados.' },
+                'Networking': { title: 'Networking', text: 'Conectar-se com outras empresas e pessoas para criar valor juntos, compartilhando tecnologias, conhecimentos e clientes.' },
+                'Modelo de Receita': { title: 'Modelo de Receita', text: 'Inovar na forma como você ganha dinheiro. Pode ser por assinatura, venda única, freemium, etc.' },
+                'Experiência do Cliente': { title: 'Experiência do Cliente', text: 'Tornar toda a jornada do cliente, desde a descoberta do produto até o pós-venda, algo memorável e encantador.' },
+                'Captura de Valor': { title: 'Captura de Valor', text: 'Encontrar formas inteligentes de capturar uma parte do valor que você cria para os outros, garantindo a sustentabilidade do negócio.' }
+            };
+
+            const ctx = document.getElementById('innovationRadar').getContext('2d');
+            const innovationRadarChart = new Chart(ctx, {
+                type: 'radar',
+                data: radarData,
+                options: {
+                    maintainAspectRatio: false,
+                    elements: {
+                        line: {
+                            borderWidth: 3
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        r: {
+                            angleLines: {
+                                color: '#ddd'
+                            },
+                            grid: {
+                                color: '#eee'
+                            },
+                            pointLabels: {
+                                font: {
+                                    size: 12,
+                                    weight: 'bold'
+                                },
+                                color: '#555'
+                            },
+                            ticks: {
+                                display: false,
+                                beginAtZero: true,
+                                max: 10
+                            }
+                        }
+                    },
+                    onClick: (event, elements) => {
+                        const activePoints = innovationRadarChart.getElementsAtEventForMode(event, 'nearest', { intersect: true }, true);
+                        if (activePoints.length > 0) {
+                            const { index } = activePoints[0];
+                            const label = innovationRadarChart.data.labels[index];
+                            const descriptionData = radarDescriptions[label];
+                            const descriptionBox = document.getElementById('radar-description');
+                            descriptionBox.innerHTML = `<h4 class="text-lg font-bold text-[#d46a38]">${descriptionData.title}</h4><p class="text-gray-700 mt-2">${descriptionData.text}</p>`;
+                        }
+                    }
+                }
+            });
+
+            const opportunityData = {
+                passions: ["Games", "Música", "Esportes", "Desenho", "Tecnologia", "Cozinhar", "Animais", "Viagens", "Leitura"],
+                problems: ["Dificuldade de aprender algo", "Falta de tempo", "Combater o desperdício", "Sentir-se sozinho", "Manter-se saudável", "Poluição", "Achar informações confiáveis", "Organizar a rotina"],
+                solutions: {
+                    "Games": "Um jogo que ensina",
+                    "Música": "Uma playlist que ajuda a",
+                    "Esportes": "Um app que organiza",
+                    "Desenho": "Um material que facilita",
+                    "Tecnologia": "Uma plataforma que conecta pessoas para",
+                    "Cozinhar": "Um serviço de entrega de ingredientes para",
+                    "Animais": "Um acessório inteligente para",
+                    "Viagens": "Um roteiro personalizado para",
+                    "Leitura": "Um clube do livro sobre"
+                },
+                complements: {
+                    "Dificuldade de aprender algo": "aprender de forma divertida.",
+                    "Falta de tempo": "economizar tempo no dia a dia.",
+                    "Combater o desperdício": "reaproveitar alimentos.",
+                    "Sentir-se sozinho": "fazer novos amigos com os mesmos interesses.",
+                    "Manter-se saudável": "praticar exercícios em casa.",
+                    "Poluição": "reciclar de forma mais fácil.",
+                    "Achar informações confiáveis": "encontrar notícias verdadeiras.",
+                    "Organizar a rotina": "planejar suas tarefas."
+                }
+            };
+
+            const generatorButton = document.getElementById('generator-button');
+            generatorButton.addEventListener('click', () => {
+                const randomPassion = opportunityData.passions[Math.floor(Math.random() * opportunityData.passions.length)];
+                const randomProblem = opportunityData.problems[Math.floor(Math.random() * opportunityData.problems.length)];
+
+                document.getElementById('passion-text').textContent = randomPassion;
+                document.getElementById('problem-text').textContent = randomProblem;
+                
+                const solutionPart = opportunityData.solutions[randomPassion] || "Uma solução para";
+                const complementPart = opportunityData.complements[randomProblem] || "resolver um problema.";
+                
+                document.getElementById('opportunity-text').textContent = `${solutionPart} ${complementPart}`;
+            });
+        });
+        
+        function toggleContent(id) {
+            const element = document.getElementById(id);
+            element.classList.toggle('hidden');
+        }
+
+        function showFunnelText(stage) {
+            const funnelTexts = {
+                1: 'Nesta fase, o objetivo é ter a maior quantidade de ideias possível, sem julgamento. Vale tudo! Brainstorming, pesquisa, conversas... Quanto mais, melhor.',
+                2: 'Aqui começamos a filtrar. A ideia resolve um problema real? Alguém pagaria por isso? É viável de fazer? Eliminamos as ideias que não parecem promissoras.',
+                3: 'Com poucas ideias boas em mãos, é hora de testar. Conversamos com potenciais clientes, criamos um protótipo simples e vemos se a ideia realmente funciona na prática.'
+            };
+            document.getElementById('funnel-text').innerHTML = `<p class="text-gray-700">${funnelTexts[stage]}</p>`;
+            
+            for(let i = 1; i <= 3; i++) {
+                 document.getElementById(`funnel-${i}`).style.opacity = '0.7';
+            }
+             document.getElementById(`funnel-${stage}`).style.opacity = '1';
+
+        }
+    </script>
+</body>
+</html>
